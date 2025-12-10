@@ -1,0 +1,24 @@
+# Base image
+ARG dotnetversion
+FROM mcr.microsoft.com/dotnet/sdk:${dotnetversion} AS dotnet8
+
+ARG SNYK_AUTH_TOKEN
+
+USER root
+
+# To install Python, Node.js, and Snyk
+RUN apt-get update && \
+    apt-get install -y python3 python3-pip curl nodejs npm && \
+    npm install -g snyk@latest --unsafe-perm=true
+
+# Install Python dependencies
+RUN apt-get install -y python3-requests
+
+# Install NuGet
+RUN apt-get install -y nuget
+
+COPY . /app
+WORKDIR /app
+RUN mv scripts/heimdall_compare_threshold.py snyk.py
+RUN snyk auth ${SNYK_AUTH_TOKEN}
+RUN snyk config set https://app.snyk.io/org/ps-skills
